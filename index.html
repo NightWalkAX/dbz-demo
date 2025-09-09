@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dragon Ball Character Catalog</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Orbitron', monospace;
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 25%, #1e3a8a 75%, #0f172a 100%);
+            min-height: 100vh;
+        }
+        
+        .character-card {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            backdrop-filter: blur(10px);
+        }
+        
+        .character-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 25px 50px rgba(255, 107, 53, 0.3);
+        }
+        
+        .transformation-btn {
+            transition: all 0.3s ease;
+            background: linear-gradient(45deg, #ff6b35, #f7931e);
+        }
+        
+        .transformation-btn:hover {
+            background: linear-gradient(45deg, #f7931e, #ff6b35);
+            transform: scale(1.05);
+        }
+        
+        .power-level-bar {
+            background: linear-gradient(90deg, #ff6b35, #f7931e, #fbbf24);
+            animation: powerPulse 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes powerPulse {
+            0% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        
+        .floating-orb {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fbbf24, #f7931e);
+            animation: float 6s ease-in-out infinite;
+            opacity: 0.6;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+        
+        .modal-backdrop {
+            backdrop-filter: blur(8px);
+            background: rgba(15, 23, 42, 0.8);
+        }
+        
+        .slide-in {
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .energy-aura {
+            position: absolute;
+            inset: -4px;
+            background: linear-gradient(45deg, #ff6b35, #f7931e, #fbbf24, #ff6b35);
+            border-radius: 1rem;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: -1;
+        }
+        
+        .character-card:hover .energy-aura {
+            opacity: 0.3;
+            animation: energyPulse 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes energyPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+    </style>
+</head>
+<body class="relative overflow-x-hidden">
+    <!-- Floating Dragon Balls -->
+    <div class="floating-orb w-12 h-12 top-20 left-10" style="animation-delay: 0s;"></div>
+    <div class="floating-orb w-8 h-8 top-40 right-20" style="animation-delay: 2s;"></div>
+    <div class="floating-orb w-10 h-10 bottom-32 left-1/4" style="animation-delay: 4s;"></div>
+    <div class="floating-orb w-6 h-6 top-60 right-1/3" style="animation-delay: 1s;"></div>
+
+    <!-- Header -->
+    <header class="text-center py-12 relative z-10">
+        <h1 class="text-6xl font-black text-white mb-4 drop-shadow-lg">
+            🐉 DRAGON BALL
+        </h1>
+        <p class="text-xl text-orange-200 font-bold">Character Transformation Catalog</p>
+        <div class="mt-6 flex justify-center">
+            <div class="bg-gradient-to-r from-orange-500 to-yellow-400 h-1 w-32 rounded-full"></div>
+        </div>
+    </header>
+
+    <!-- Search and Filter -->
+    <div class="max-w-6xl mx-auto px-6 mb-8">
+        <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20">
+            <div class="flex flex-col md:flex-row gap-4 items-center">
+                <input type="text" id="searchInput" placeholder="Search characters..." 
+                       class="flex-1 px-4 py-3 rounded-xl bg-white/20 text-white placeholder-white/70 border border-white/30 focus:border-orange-400 focus:outline-none transition-all">
+                <select id="seriesFilter" class="px-4 py-3 rounded-xl bg-white/20 text-white border border-white/30 focus:border-orange-400 focus:outline-none">
+                    <option value="">All Series</option>
+                    <option value="Dragon Ball Z">Dragon Ball Z</option>
+                    <option value="Dragon Ball Super">Dragon Ball Super</option>
+                    <option value="Dragon Ball GT">Dragon Ball GT</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Character Grid -->
+    <main class="max-w-7xl mx-auto px-6 pb-12">
+        <div id="characterGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <!-- Characters will be populated by JavaScript -->
+        </div>
+    </main>
+
+    <!-- Character Detail Modal -->
+    <div id="characterModal" class="fixed inset-0 modal-backdrop z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900/95 backdrop-blur-xl rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto border border-orange-400/30">
+            <div id="modalContent" class="p-8">
+                <!-- Modal content will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const characters = [
+            {
+                id: 1,
+                name: "Goku",
+                series: "Dragon Ball Z",
+                basePowerLevel: 3000000,
+                description: "The legendary Saiyan warrior with an unbreakable spirit and endless appetite for battle.",
+                transformations: [
+                    { name: "Base Form", powerMultiplier: 1, description: "Goku's natural state as a Saiyan warrior." },
+                    { name: "Super Saiyan", powerMultiplier: 50, description: "The legendary transformation triggered by intense emotion." },
+                    { name: "Super Saiyan 2", powerMultiplier: 100, description: "An ascended form with lightning-like energy." },
+                    { name: "Super Saiyan 3", powerMultiplier: 400, description: "The ultimate Super Saiyan form with incredible power drain." },
+                    { name: "Super Saiyan God", powerMultiplier: 600, description: "Divine transformation achieved through ritual." },
+                    { name: "Super Saiyan Blue", powerMultiplier: 800, description: "The perfect fusion of Super Saiyan and godly ki." },
+                    { name: "Ultra Instinct", powerMultiplier: 1200, description: "The ultimate technique where the body moves without thinking." }
+                ]
+            },
+            {
+                id: 2,
+                name: "Vegeta",
+                series: "Dragon Ball Z",
+                basePowerLevel: 2800000,
+                description: "The proud Saiyan Prince with an unwavering determination to surpass all limits.",
+                transformations: [
+                    { name: "Base Form", powerMultiplier: 1, description: "The Prince of all Saiyans in his natural state." },
+                    { name: "Super Saiyan", powerMultiplier: 50, description: "Vegeta's pride-fueled Super Saiyan transformation." },
+                    { name: "Super Saiyan 2", powerMultiplier: 100, description: "Enhanced power with royal Saiyan pride." },
+                    { name: "Majin Vegeta", powerMultiplier: 120, description: "Dark magic enhanced form with evil influence." },
+                    { name: "Super Saiyan God", powerMultiplier: 600, description: "Divine power befitting a Saiyan Prince." },
+                    { name: "Super Saiyan Blue", powerMultiplier: 800, description: "Blue-haired godly transformation." },
+                    { name: "Ultra Ego", powerMultiplier: 1000, description: "Vegeta's unique path to power through destruction." }
+                ]
+            },
+            {
+                id: 3,
+                name: "Gohan",
+                series: "Dragon Ball Z",
+                basePowerLevel: 2500000,
+                description: "Goku's eldest son with incredible hidden potential and a scholar's mind.",
+                transformations: [
+                    { name: "Base Form", powerMultiplier: 1, description: "Half-Saiyan with incredible latent power." },
+                    { name: "Super Saiyan", powerMultiplier: 50, description: "Young prodigy's first Super Saiyan form." },
+                    { name: "Super Saiyan 2", powerMultiplier: 100, description: "The form that defeated Perfect Cell." },
+                    { name: "Mystic/Ultimate", powerMultiplier: 300, description: "Elder Kai's ritual unlocked Gohan's full potential." },
+                    { name: "Beast Gohan", powerMultiplier: 900, description: "Gohan's newest and most powerful transformation." }
+                ]
+            },
+            {
+                id: 4,
+                name: "Frieza",
+                series: "Dragon Ball Z",
+                basePowerLevel: 530000,
+                description: "The galactic emperor and one of the most feared beings in the universe.",
+                transformations: [
+                    { name: "First Form", powerMultiplier: 1, description: "Frieza's suppressed state to control his power." },
+                    { name: "Second Form", powerMultiplier: 2, description: "Larger, more muscular transformation." },
+                    { name: "Third Form", powerMultiplier: 3, description: "Alien-like form with extended skull." },
+                    { name: "Final Form", powerMultiplier: 4, description: "Frieza's true, most compact form." },
+                    { name: "Golden Frieza", powerMultiplier: 200, description: "Ultimate evolution achieved through training." }
+                ]
+            },
+            {
+                id: 5,
+                name: "Piccolo",
+                series: "Dragon Ball Z",
+                basePowerLevel: 1800000,
+                description: "The wise Namekian warrior and Gohan's mentor with incredible regenerative abilities.",
+                transformations: [
+                    { name: "Base Form", powerMultiplier: 1, description: "Powerful Namekian warrior and strategist." },
+                    { name: "Fused with Nail", powerMultiplier: 3, description: "Merged with the Namekian warrior Nail." },
+                    { name: "Fused with Kami", powerMultiplier: 8, description: "Reunited with his other half, the Earth's Guardian." },
+                    { name: "Orange Piccolo", powerMultiplier: 50, description: "New transformation unlocked through potential." }
+                ]
+            },
+            {
+                id: 6,
+                name: "Broly",
+                series: "Dragon Ball Super",
+                basePowerLevel: 4000000,
+                description: "The legendary Super Saiyan with power that grows endlessly in battle.",
+                transformations: [
+                    { name: "Base Form", powerMultiplier: 1, description: "Naturally massive Saiyan with incredible base power." },
+                    { name: "Wrathful", powerMultiplier: 10, description: "Great Ape power in human form." },
+                    { name: "Super Saiyan", powerMultiplier: 50, description: "Legendary Super Saiyan transformation." },
+                    { name: "Legendary Super Saiyan", powerMultiplier: 500, description: "The true legendary form with ever-growing power." }
+                ]
+            }
+        ];
+
+        let filteredCharacters = [...characters];
+
+        function renderCharacters() {
+            const grid = document.getElementById('characterGrid');
+            grid.innerHTML = '';
+
+            filteredCharacters.forEach((character, index) => {
+                const maxPower = character.basePowerLevel * Math.max(...character.transformations.map(t => t.powerMultiplier));
+                const card = document.createElement('div');
+                card.className = 'character-card relative bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 cursor-pointer slide-in';
+                card.style.animationDelay = `${index * 0.1}s`;
+                
+                card.innerHTML = `
+                    <div class="energy-aura"></div>
+                    <div class="text-center mb-4">
+                        <h3 class="text-2xl font-bold text-white mb-2">${character.name}</h3>
+                        <p class="text-orange-300 text-sm font-semibold">${character.series}</p>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <p class="text-white/80 text-sm leading-relaxed">${character.description}</p>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-orange-300 text-sm font-semibold">Max Power Level</span>
+                            <span class="text-white font-bold">${maxPower.toLocaleString()}</span>
+                        </div>
+                        <div class="bg-slate-800 rounded-full h-3 overflow-hidden">
+                            <div class="power-level-bar h-full rounded-full" style="width: ${Math.min(maxPower / 50000000 * 100, 100)}%"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <p class="text-orange-300 text-sm font-semibold mb-2">Transformations: ${character.transformations.length}</p>
+                        <div class="flex flex-wrap gap-1">
+                            ${character.transformations.slice(0, 3).map(t => 
+                                `<span class="bg-orange-500/30 text-orange-200 px-2 py-1 rounded-full text-xs">${t.name}</span>`
+                            ).join('')}
+                            ${character.transformations.length > 3 ? `<span class="text-orange-300 text-xs px-2 py-1">+${character.transformations.length - 3} more</span>` : ''}
+                        </div>
+                    </div>
+                    
+                    <button class="transformation-btn w-full py-3 rounded-xl text-white font-bold text-sm">
+                        View All Transformations
+                    </button>
+                `;
+                
+                card.addEventListener('click', () => openCharacterModal(character));
+                grid.appendChild(card);
+            });
+        }
+
+        function openCharacterModal(character) {
+            const modal = document.getElementById('characterModal');
+            const content = document.getElementById('modalContent');
+            
+            content.innerHTML = `
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h2 class="text-4xl font-black text-white mb-2">${character.name}</h2>
+                        <p class="text-orange-300 text-lg font-semibold">${character.series}</p>
+                    </div>
+                    <button onclick="closeModal()" class="text-white/60 hover:text-white text-3xl font-bold transition-colors">×</button>
+                </div>
+                
+                <p class="text-white/80 mb-8 text-lg leading-relaxed">${character.description}</p>
+                
+                <div class="mb-8">
+                    <h3 class="text-2xl font-bold text-orange-300 mb-4">Base Power Level: ${character.basePowerLevel.toLocaleString()}</h3>
+                </div>
+                
+                <h3 class="text-2xl font-bold text-orange-300 mb-6">Transformations</h3>
+                <div class="grid gap-4">
+                    ${character.transformations.map(transformation => {
+                        const totalPower = character.basePowerLevel * transformation.powerMultiplier;
+                        return `
+                            <div class="bg-slate-800/50 rounded-xl p-6 border border-orange-400/20 hover:border-orange-400/40 transition-all">
+                                <div class="flex justify-between items-start mb-3">
+                                    <h4 class="text-xl font-bold text-white">${transformation.name}</h4>
+                                    <div class="text-right">
+                                        <div class="text-orange-300 font-bold">${totalPower.toLocaleString()}</div>
+                                        <div class="text-white/60 text-sm">${transformation.powerMultiplier}x multiplier</div>
+                                    </div>
+                                </div>
+                                <p class="text-white/70 mb-4">${transformation.description}</p>
+                                <div class="bg-slate-900 rounded-full h-2 overflow-hidden">
+                                    <div class="power-level-bar h-full rounded-full" style="width: ${Math.min(totalPower / 50000000 * 100, 100)}%"></div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('characterModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function filterCharacters() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const seriesFilter = document.getElementById('seriesFilter').value;
+            
+            filteredCharacters = characters.filter(character => {
+                const matchesSearch = character.name.toLowerCase().includes(searchTerm) || 
+                                    character.description.toLowerCase().includes(searchTerm);
+                const matchesSeries = !seriesFilter || character.series === seriesFilter;
+                return matchesSearch && matchesSeries;
+            });
+            
+            renderCharacters();
+        }
+
+        // Event listeners
+        document.getElementById('searchInput').addEventListener('input', filterCharacters);
+        document.getElementById('seriesFilter').addEventListener('change', filterCharacters);
+        
+        // Close modal when clicking backdrop
+        document.getElementById('characterModal').addEventListener('click', (e) => {
+            if (e.target.id === 'characterModal') {
+                closeModal();
+            }
+        });
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+
+        // Initial render
+        renderCharacters();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97c69dd9d7c04228',t:'MTc1NzQyMDE4NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
